@@ -686,6 +686,7 @@ export default function App() {
             </button>
           )}
         </div>
+        <div className="app-watermark">AquaFlow · Built by MUKESH-T</div>
       </div>
     );
   }
@@ -744,6 +745,7 @@ export default function App() {
         <div className="sidebar-footer">
           <div>{user.email}</div>
           <button onClick={() => signOut(auth)}>Sign Out</button>
+          <div className="watermark-credit">AquaFlow · © 2026 MUKESH-T</div>
         </div>
       </aside>
 
@@ -1474,6 +1476,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <div className="app-watermark">AquaFlow · Built by MUKESH-T</div>
     </div>
   );
 }
