@@ -1,0 +1,189 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        request.auth.token.admin == true;
+    }
+
+    function isOwner(userId) {
+      return signedIn() &&
+        request.auth.uid == userId;
+    }
+
+    function isApprovedDealer() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.role == "dealer" &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.dealerStatus == "approved";
+    }
+
+    // USER PROFILES
+    match /users/{userId} {
+
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Users can only create their own profile as a customer or pending dealer.
+      // They can never grant themselves admin or approved dealer status.
+      allow create: if isOwner(userId) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly([
+          "uid",
+          "name",
+          "email",
+          "phone",
+          "role",
+          "dealerStatus",
+          "address",
+          "createdAt",
+          "updatedAt"
+        ]) &&
+        (
+          (
+            request.resource.data.role == "customer" &&
+            request.resource.data.dealerStatus == null
+          )
+          ||
+          (
+            request.resource.data.role == "dealer" &&
+            request.resource.data.dealerStatus == "pending"
+          )
+        );
+
+      // Users can only edit safe profile fields; role and dealerStatus are immutable to clients.
+      // Admins can update user records (e.g., approve/reject dealers from the admin panel).
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly(["name", "phone", "address", "updatedAt"])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // DEALER APPLICATIONS
+    match /dealerApplications/{applicationId} {
+
+      allow create: if isOwner(applicationId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == "pending" &&
+        request.resource.data.keys().hasOnly([
+          "userId",
+          "ownerName",
+          "email",
+          "phone",
+          "businessName",
+          "businessAddress",
+          "gstNumber",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]);
+
+      allow read: if signedIn() &&
+        (
+          resource.data.userId == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // PRODUCT CATALOGUE
+    match /products/{productId} {
+
+      allow read: if signedIn() &&
+        (
+          resource.data.active == true ||
+          isAdmin()
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // CATEGORIES
+    match /categories/{categoryId} {
+
+      allow read: if signedIn();
+
+      allow write: if isAdmin();
+    }
+
+    // SHOPPING CART
+    match /carts/{userId} {
+
+      allow read, create, update, delete: if isOwner(userId);
+
+      match /items/{productId} {
+
+        allow read, delete: if isOwner(userId);
+
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.keys()
+            .hasOnly(["productId", "quantity", "addedAt", "updatedAt"]) &&
+          request.resource.data.productId == productId &&
+          request.resource.data.quantity is int &&
+          request.resource.data.quantity >= 1 &&
+          request.resource.data.quantity <= 100;
+      }
+    }
+
+    // ORDERS
+    match /orders/{orderId} {
+
+      allow read: if signedIn() &&
+        (
+          resource.data.userId == request.auth.uid ||
+          isAdmin()
+        );
+
+      // Orders are created and verified exclusively by the trusted backend (Admin SDK).
+      allow create, update, delete: if isAdmin();
+    }
+
+    // PAYMENTS (recorded exclusively by trusted backend Admin SDK)
+    match /payments/{paymentId} {
+
+      allow read: if signedIn() &&
+        (
+          resource.data.userId == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow write: if false;
+    }
+
+    // SERVICE BOOKINGS
+    match /serviceBookings/{bookingId} {
+
+      allow create: if signedIn() &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow read: if signedIn() &&
+        (
+          resource.data.userId == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // NOTIFICATIONS
+    match /notifications/{notificationId} {
+
+      allow read: if signedIn() &&
+        resource.data.userId == request.auth.uid;
+
+      allow write: if isAdmin();
+    }
+  }
+}

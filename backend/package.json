@@ -1,0 +1,39 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "seed:products": "tsx src/scripts/seedProducts.ts",
+    "test:cloudinary": "tsx src/scripts/testCloudinary.ts",
+    "list:products": "tsx src/scripts/listProducts.ts",
+    "upload:images": "tsx src/scripts/uploadProductImages.ts",
+    "verify:images": "tsx src/scripts/verifyProductImages.ts",
+    "test:razorpay": "tsx src/scripts/testRazorpay.ts",
+    "set:admin": "tsx src/scripts/setAdminClaim.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "cloudinary": "^2.12.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "firebase-admin": "^14.7.0",
+    "razorpay": "^2.9.9"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
