@@ -137,6 +137,10 @@ Build for production / Vercel:
 - Output Directory: `dist`
 - Add `VITE_FIREBASE_*` (and optional `VITE_API_URL`) in Vercel Environment Variables
 
+ADMIN CREDITIONALS
+- mail: admin@gmail.com
+- password: admin123
+
 ### 3. Mobile App (`mobile/`)
 ```powershell
 cd mobile
